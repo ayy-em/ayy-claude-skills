@@ -1,0 +1,7 @@
+[project]
+name = "ayy-claude-skills"
+version = "0.1.0"
+description = "Personal collection of random Claude skills"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = []
