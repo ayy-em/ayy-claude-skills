@@ -2,23 +2,63 @@
 
 Try stuff, break things, have fun.
 
-## TL;DR: symlink into another repo
+## TL;DR: reuse CLAUDE.md / agents / skills / commands in another repo
 
-Sibling folder layout: `new-project/` next to `ayy-claude-skills/`. From **inside** `new-project`:
+Sibling folders: `new-project/` next to `ayy-claude-skills/`. Resulting layout in the **destination** repo:
 
-**cmd.exe** does not run `.sh` files itself — invoke Bash (Git for Windows’ `bash.exe`, or WSL).  
-Use **forward slashes** in the script path; **backslashes are mangled** by WSL’s `bash` (you get `No such file or directory` with a broken path like `..ayy-claude-skillsscripts…`).
+- `CLAUDE.md` at the repo root  
+- `agents/`, `skills/`, and `commands/` as `.claude/agents`, `.claude/skills`, and `.claude/commands`
+
+### Windows (cmd.exe) — recommended
+
+Uses **directory junctions** (`mklink /J`) and a **hard link** for `CLAUDE.md` — usually **no Administrator / Developer Mode**. `CLAUDE.md` must live on the **same drive** as the destination repo (hard-link limit).
 
 ```bat
-bash ../ayy-claude-skills/scripts/symlink.sh
+..\ayy-claude-skills\scripts\symlink.cmd
 ```
 
-If `bash` is not on your `PATH`, use the full path to `Git\bin\bash.exe`, or run the same line from **Git Bash**.
+Optional arg: destination directory (default: current directory).
 
-**Git Bash / WSL prompt / macOS / Linux:**
+### macOS / Linux / WSL
 
 ```bash
 ../ayy-claude-skills/scripts/symlink.sh
 ```
 
-That adds symlinks for this repo’s `CLAUDE.md`, `agents/`, and `skills/` (skips paths that don’t exist here yet). Optional first arg: destination dir instead of cwd. On Windows you may need **Developer Mode** (Settings → System → For developers) or an elevated shell so symlink creation is allowed.
+Use **forward slashes** if you invoke this through **cmd → bash** (e.g. WSL); backslashes in the path get mangled.
+
+**Git Bash on Windows** runs the same logic as `symlink.cmd` (no extra setup).
+
+## What's included
+
+### Skills
+
+| Skill | Description |
+|-------|-------------|
+| `code-style` | Python style rules — ruff, uv, naming, project structure |
+| `dependencies` | Third-party dependency management via Context7 MCP and uv |
+| `task-workflow` | Assess task complexity and pick a simple or thorough workflow |
+| `terminal` | Shell preferences per OS (cmd.exe on Windows, zsh on macOS) |
+
+### Commands
+
+| Command | Description |
+|---------|-------------|
+| `impeccable` | Design, critique, polish, and ship production-grade frontend interfaces |
+| `emil-design-eng` | Emil Kowalski's philosophy on UI polish, animations, and component craft |
+
+### Agents
+
+None yet.
+
+---
+
+### Why not plain `.sh` + symlinks on Windows?
+
+Classic symlinks often need elevation or Developer Mode. Junctions + hard links avoid that. If you **cannot** share a drive for `CLAUDE.md`, copy that file once or keep an eye on a small sync script — hard links cannot span volumes.
+
+### Other approaches (if you outgrow links)
+
+- **Git submodule** or **subtree** of this repo under `.claude/` — versioned, works everywhere, heavier workflow.  
+- **One-way sync** (`robocopy` / `rsync` in a task) — no links; good if policies block junctions.  
+- **Copy this repo’s paths in CI** — reproducible, no local links.

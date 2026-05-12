@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
-# Symlink this repo's CLAUDE.md, agents/, and skills/ into another project.
+# Symlink this repo's CLAUDE.md, agents/, skills/, and commands/ into another project.
 #
-# Usage (from the destination repo, e.g. D:\Python\new-project):
+# Layout: CLAUDE.md at repo root; agents/, skills/, commands/ under .claude/
+#
+# Usage (from the destination repo):
 #   ../ayy-claude-skills/scripts/symlink.sh
-# From cmd.exe calling WSL/Git bash, use forward slashes in the path (not backslashes).
+# From cmd.exe on Windows, prefer ../ayy-claude-skills/scripts/symlink.cmd (no admin).
+# From cmd.exe calling WSL bash, use forward slashes in the path.
 #
-# Or pass the destination directory explicitly:
-#   ../ayy-claude-skills/scripts/symlink.sh /d/Python/new-project
+# Optional first arg: destination directory (default: cwd)
 set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -14,48 +16,48 @@ source_root="$(cd "$script_dir/.." && pwd)"
 dest="$(cd "${1:-.}" && pwd)"
 dest_claude="$dest/.claude"
 
-# CLAUDE.md goes in the repo root; agents/ and skills/ go under .claude/
-declare -A items
-items["CLAUDE.md"]="$dest/CLAUDE.md"
-items["agents"]="$dest_claude/agents"
-items["skills"]="$dest_claude/commands"
+# Git Bash / MSYS: use native Windows junctions + hardlink (no symlinks, no PowerShell)
+case "$(uname -s)" in
+MINGW* | MSYS* | CYGWIN*)
+  win_script=$(cygpath -w "$script_dir/symlink.cmd")
+  win_dest=$(cygpath -w "$dest")
+  cmd.exe //c "$win_script" "$win_dest"
+  exit $?
+  ;;
+esac
 
 mkdir -p "$dest_claude"
 
-# On Windows (Git Bash / MSYS2), ln -s doesn't create real symlinks; use PowerShell instead.
-is_windows=false
-case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) is_windows=true ;; esac
-
 make_symlink() {
-  local src="$1" dst="$2"
-  if $is_windows; then
-    local win_src win_dst
-    win_src="$(cygpath -w "$src")"
-    win_dst="$(cygpath -w "$dst")"
-    powershell.exe -NoProfile -Command "
-      if (Test-Path -LiteralPath '$win_dst') { (Get-Item -LiteralPath '$win_dst' -Force).Delete() }
-      New-Item -ItemType SymbolicLink -Path '$win_dst' -Target '$win_src' | Out-Null
-    "
-  else
-    ln -sfn "$src" "$dst"
-  fi
-}
-
-for name in "${!items[@]}"; do
-  src="$source_root/$name"
-  if [[ ! -e "$src" ]]; then
-    echo "skip (missing in skills repo): $name" >&2
-    continue
-  fi
-
-  dst="${items[$name]}"
-  # On Windows, bash's -L doesn't reliably detect Windows symlinks; the PowerShell
-  # path in make_symlink handles removal itself, so only guard on non-Windows.
-  if ! $is_windows && [[ -e "$dst" && ! -L "$dst" ]]; then
+  local src=$1 dst=$2
+  if [[ -e "$dst" && ! -L "$dst" ]]; then
     echo "error: $dst exists and is not a symlink; remove or move it first." >&2
     exit 1
   fi
-
-  make_symlink "$src" "$dst"
+  ln -sfn "$src" "$dst"
   printf 'linked %s -> %s\n' "$dst" "$src"
-done
+}
+
+if [[ -e "$source_root/CLAUDE.md" ]]; then
+  make_symlink "$source_root/CLAUDE.md" "$dest/CLAUDE.md"
+else
+  echo "skip (missing in skills repo): CLAUDE.md" >&2
+fi
+
+if [[ -d "$source_root/agents" ]]; then
+  make_symlink "$source_root/agents" "$dest_claude/agents"
+else
+  echo "skip (missing in skills repo): agents" >&2
+fi
+
+if [[ -d "$source_root/skills" ]]; then
+  make_symlink "$source_root/skills" "$dest_claude/skills"
+else
+  echo "skip (missing in skills repo): skills" >&2
+fi
+
+if [[ -d "$source_root/commands" ]]; then
+  make_symlink "$source_root/commands" "$dest_claude/commands"
+else
+  echo "skip (missing in skills repo): commands" >&2
+fi
