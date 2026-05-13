@@ -9,6 +9,8 @@ Sibling folders: `new-project/` next to `ayy-claude-skills/`. Resulting layout i
 - `CLAUDE.md` at the repo root  
 - `agents/`, `skills/`, and `commands/` as `.claude/agents`, `.claude/skills`, and `.claude/commands`
 
+`CLAUDE.md` imports the reusable skill rule files from `.claude/skills`, so they load automatically after linking. Commands stay in `.claude/commands` and are invoked as commands.
+
 ### Windows (cmd.exe) — recommended
 
 Uses **directory junctions** (`mklink /J`) and a **hard link** for `CLAUDE.md` — usually **no Administrator / Developer Mode**. `CLAUDE.md` must live on the **same drive** as the destination repo (hard-link limit).
